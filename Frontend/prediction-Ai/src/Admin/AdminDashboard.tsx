@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { API_URL, authHeaders, formatKickoff, outcomeLabel, pct, type Match } from "../types/match";
+import { API_URL, authHeaders, formatKickoff, outcomeLabel, pct, type Match } from "../Pages/match";
+import Header from "../nav/Header";
 
 type Tab = "all" | "upcoming" | "awaiting" | "finished" | "drafts";
 
@@ -46,7 +47,7 @@ function AdminDashboard() {
     loadMatches();
   }, []);
 
-  // ---------- Stats ----------
+
   const stats = useMemo(() => {
     const now = new Date();
     const settled = matches.filter((m) => m.predictionCorrect === true || m.predictionCorrect === false);
@@ -192,7 +193,7 @@ function AdminDashboard() {
         ) : rows.length === 0 ? (
           <div className="hp-state">
             <p>No matches here yet.</p>
-            <Link to="/admin/post-prediction" className="btn btn-outline">
+            <Link to="/add/predictions" className="btn btn-outline">
               Post a prediction
             </Link>
           </div>
@@ -341,6 +342,8 @@ function ResultDialog({
   };
 
   return (
+    <>
+    <Header/>
     <div className="ad-overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
       <form className="ad-dialog" onSubmit={handleSubmit} noValidate>
         <h2 id="result-title" className="ad-dialog-title">
@@ -372,6 +375,7 @@ function ResultDialog({
         </div>
       </form>
     </div>
+    </>
   );
 }
 

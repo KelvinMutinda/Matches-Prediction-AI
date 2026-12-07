@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import Header from "../nav/Header";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000";
 
@@ -292,6 +293,8 @@ function Postprediction() {
   };
 
   return (
+    <>
+    <Header/>
     <main className="pp-page">
       <div className="pp-header">
         <div>
@@ -431,6 +434,7 @@ function Postprediction() {
         </div>
       </form>
     </main>
+    </>
   );
 }
 

@@ -1,21 +1,23 @@
 import { useState } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
-
-
-export default function Header({ user = null, onLogout = () => {} }) {
+export default function Header() {
+  const { user, isAdmin, logout } = useAuth();
+  const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = () => setMenuOpen(false);
 
   const handleLogout = () => {
     closeMenu();
-    onLogout();
+    logout();
+    navigate("/login", { replace: true });
   };
 
   return (
     <header className="site-header">
       <div className="header-inner">
-        <Link to="/" className="brand" onClick={closeMenu}>
+        <Link to={user ? "/" : "/login"} className="brand" onClick={closeMenu}>
           <Logo />
           <span className="brand-title">Prediction AI</span>
         </Link>
@@ -32,13 +34,23 @@ export default function Header({ user = null, onLogout = () => {} }) {
         </button>
 
         <div id="main-nav" className={`header-menu ${menuOpen ? "is-open" : ""}`}>
+          {/* Page links only show once logged in, since every page is protected */}
           <nav className="main-nav" aria-label="Main">
-            <NavLink to="/" end className="nav-link" onClick={closeMenu}>
-              Home
-            </NavLink>
-            <NavLink to="/results" className="nav-link" onClick={closeMenu}>
-              Results
-            </NavLink>
+            {user && (
+              <>
+                <NavLink to="/" end className="nav-link" onClick={closeMenu}>
+                  Home
+                </NavLink>
+                <NavLink to="/results" className="nav-link" onClick={closeMenu}>
+                  Results
+                </NavLink>
+                {isAdmin && (
+                  <NavLink to="/admin" className="nav-link" onClick={closeMenu}>
+                    Admin dashboard
+                  </NavLink>
+                )}
+              </>
+            )}
           </nav>
 
           <div className="header-actions">
@@ -66,7 +78,7 @@ export default function Header({ user = null, onLogout = () => {} }) {
   );
 }
 
-
+/* Logo: half a pitch's centre circle with a rising probability line */
 function Logo() {
   return (
     <svg className="brand-logo" viewBox="0 0 40 40" aria-hidden="true">

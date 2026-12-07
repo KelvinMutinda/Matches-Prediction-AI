@@ -1,23 +1,16 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, type Location } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import { API_URL } from "../Pages/match";
 
-const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000";
-
-export interface AuthUser {
-  _id: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string;
-  role: "user" | "admin";
-}
-
-interface LoginProps {
-  onLogin?: (user: AuthUser, token: string) => void;
-}
-
-export default function Login({ onLogin }: LoginProps) {
+export default function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { login } = useAuth();
+
+  const state = location.state as { from?: Location; registered?: boolean } | null;
+  const justRegistered = state?.registered === true;
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -47,8 +40,13 @@ export default function Login({ onLogin }: LoginProps) {
         return;
       }
 
-      onLogin?.(data.user, data.token);
-      navigate(data.user.role === "admin" ? "/admin" : "/");
+      login(data.user, data.token);
+
+      // Go back to the page they tried to open, or to their start page
+      const from = state?.from?.pathname;
+      const isAdmin = data.user.role === "admin";
+      const canReturn = from && from !== "/login" && (isAdmin || !from.startsWith("/admin"));
+      navigate(canReturn ? from : isAdmin ? "/admin" : "/", { replace: true });
     } catch {
       setError("Could not reach the server. Check your connection and try again.");
     } finally {
@@ -63,6 +61,12 @@ export default function Login({ onLogin }: LoginProps) {
           <h1 className="auth-title">Log in</h1>
           <p className="auth-subtitle">See today’s match predictions and past results.</p>
         </div>
+
+        {justRegistered && !error && (
+          <p className="auth-alert auth-alert-success" role="status">
+            Your account is ready. Log in to continue.
+          </p>
+        )}
 
         {error && (
           <p className="auth-alert auth-alert-error" role="alert">
@@ -115,7 +119,7 @@ export default function Login({ onLogin }: LoginProps) {
         </form>
 
         <p className="auth-footer">
-          New to Prediction AI? <Link to="/auth/Register">Create an account</Link>
+          New to Prediction AI? <Link to="/register">Create an account</Link>
         </p>
       </section>
     </main>
