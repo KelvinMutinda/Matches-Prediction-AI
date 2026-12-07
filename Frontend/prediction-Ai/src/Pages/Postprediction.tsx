@@ -294,7 +294,7 @@ function Postprediction() {
 
   return (
     <>
-    <Header/>
+   
     <main className="pp-page">
       <div className="pp-header">
         <div>

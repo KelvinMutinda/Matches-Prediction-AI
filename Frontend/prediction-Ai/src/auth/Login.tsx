@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, type Location } from "react-router-dom";
+import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext";
 import { API_URL } from "../Pages/match";
 
@@ -17,12 +18,18 @@ export default function Login() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  // Show an error both on the form and as a toast
+  const fail = (message: string) => {
+    setError(message);
+    toast.error(message, { id: "login" });
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError("");
 
     if (!email.trim() || !password) {
-      setError("Enter your email and password.");
+      fail("Enter your email and password.");
       return;
     }
 
@@ -36,11 +43,15 @@ export default function Login() {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.message ?? "Incorrect email or password.");
+        fail(data.message ?? "Incorrect email or password.");
         return;
       }
 
       login(data.user, data.token);
+      toast.success(
+        data.user.firstName ? `Welcome back, ${data.user.firstName}!` : "Logged in successfully.",
+        { id: "login" }
+      );
 
       // Go back to the page they tried to open, or to their start page
       const from = state?.from?.pathname;
@@ -48,7 +59,7 @@ export default function Login() {
       const canReturn = from && from !== "/login" && (isAdmin || !from.startsWith("/admin"));
       navigate(canReturn ? from : isAdmin ? "/admin" : "/", { replace: true });
     } catch {
-      setError("Could not reach the server. Check your connection and try again.");
+      fail("Could not reach the server. Check your connection and try again.");
     } finally {
       setLoading(false);
     }

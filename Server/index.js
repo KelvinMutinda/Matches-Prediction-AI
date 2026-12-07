@@ -1,0 +1,68 @@
+require("dotenv").config();
+const express = require("express");
+const mongoose = require("mongoose");
+const cors = require("cors");
+
+const authRoutes = require("./routes/auth");
+const matchRoutes = require("./routes/matches");
+
+const app = express();
+const PORT = process.env.PORT || 5000;
+
+// ---------- Middleware ----------
+app.use(
+  cors({
+    // Comma-separated list, e.g. "http://localhost:5173,https://your-site.vercel.app"
+    origin: (process.env.CLIENT_URL || "http://localhost:5174").split(",").map((s) => s.trim()),
+  })
+);
+app.use(express.json({ limit: "1mb" }));
+
+// ---------- Routes ----------
+app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
+app.use("/api/auth", authRoutes);
+app.use("/api/matches", matchRoutes);
+
+// Unknown route
+app.use((req, res) => {
+  res.status(404).json({ message: `Route not found: ${req.method} ${req.originalUrl}` });
+});
+
+// Error handler: turns Mongoose and other errors into clear JSON messages
+// eslint-disable-next-line no-unused-vars
+app.use((err, _req, res, _next) => {
+  if (err.name === "ValidationError") {
+    const message = Object.values(err.errors).map((e) => e.message).join(" ");
+    return res.status(400).json({ message });
+  }
+  if (err.name === "CastError") {
+    return res.status(400).json({ message: "Invalid ID." });
+  }
+  if (err.code === 11000) {
+    const field = Object.keys(err.keyValue || {})[0] || "value";
+    return res.status(409).json({ message: `An account with this ${field} already exists.` });
+  }
+  if (err.status) {
+    return res.status(err.status).json({ message: err.message });
+  }
+  console.error(err);
+  res.status(500).json({ message: "Something went wrong on the server." });
+});
+
+// ---------- Start ----------
+const start = async () => {
+  if (!process.env.MONGO_URI || !process.env.JWT_SECRET) {
+    console.error("MONGO_URI and JWT_SECRET must be set in .env");
+    process.exit(1);
+  }
+  try {
+    await mongoose.connect(process.env.MONGO_URI);
+    console.log("MongoDB connected");
+    app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+  } catch (err) {
+    console.error("MongoDB connection failed:", err.message);
+    process.exit(1);
+  }
+};
+
+start();

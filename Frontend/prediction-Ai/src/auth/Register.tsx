@@ -1,7 +1,8 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 
-const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5050";
 
 type FormFields = {
   firstName: string;
@@ -56,7 +57,10 @@ export default function Register() {
 
     const found = validate(form);
     setErrors(found);
-    if (Object.keys(found).length > 0) return;
+    if (Object.keys(found).length > 0) {
+      toast.error("Please fix the highlighted fields.", { id: "register" });
+      return;
+    }
 
     setLoading(true);
     try {
@@ -74,13 +78,18 @@ export default function Register() {
       const data = await res.json();
 
       if (!res.ok) {
-        setServerError(data.message ?? "Registration failed. Try again.");
+        const message = data.message ?? "Registration failed. Try again.";
+        setServerError(message);
+        toast.error(message, { id: "register" });
         return;
       }
 
+      toast.success("Account created. You can now log in.", { id: "register" });
       navigate("/login", { state: { registered: true } });
     } catch {
-      setServerError("Could not reach the server. Check your connection and try again.");
+      const message = "Could not reach the server. Check your connection and try again.";
+      setServerError(message);
+      toast.error(message, { id: "register" });
     } finally {
       setLoading(false);
     }
@@ -156,7 +165,7 @@ export default function Register() {
         </form>
 
         <p className="auth-footer">
-          Already have an account? <Link to="/auth/Login">Log in</Link>
+          Already have an account? <Link to="/login">Log in</Link>
         </p>
       </section>
     </main>

@@ -52,10 +52,9 @@ const userSchema = new mongoose.Schema(
 );
 
 // Hash the password whenever it is set or changed
-userSchema.pre("save", async function (next) {
-  if (!this.isModified("password")) return next();
+userSchema.pre("save", async function () {
+  if (!this.isModified("password")) return;
   this.password = await bcrypt.hash(this.password, 12);
-  next();
 });
 
 // Compare a plain password with the stored hash (used at login)
