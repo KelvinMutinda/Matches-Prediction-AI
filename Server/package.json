@@ -1,0 +1,25 @@
+{
+  "name": "server",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "npm run dev "
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KelvinMutinda/Matches-Prediction-AI.git"
+  },
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/KelvinMutinda/Matches-Prediction-AI/issues"
+  },
+  "homepage": "https://github.com/KelvinMutinda/Matches-Prediction-AI#readme",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "mongoose": "^9.13.2"
+  }
+}
