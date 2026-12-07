@@ -1,8 +1,9 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import Header from "../nav/Header";
+import toast from "react-hot-toast";
 
-const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5050";
+const OTHER_LEAGUE = "__other__";
 
 type Absence = {
   player: string;
@@ -28,9 +29,13 @@ const outcomeLabels: Record<Outcome, string> = { home: "Home win", draw: "Draw",
 function Postprediction() {
   const navigate = useNavigate();
 
-  const [league, setLeague] = useState("");
+  const [leagues, setLeagues] = useState<string[]>([]);
+  const [leagueSearch, setLeagueSearch] = useState("");
+  const [leagueChoice, setLeagueChoice] = useState("");
+  const [customLeague, setCustomLeague] = useState("");
   const [season, setSeason] = useState("");
-  const [kickoff, setKickoff] = useState("");
+  const [matchDate, setMatchDate] = useState("");
+  const [startTime, setStartTime] = useState("");
   const [venue, setVenue] = useState("");
   const [home, setHome] = useState<Side>(emptySide);
   const [away, setAway] = useState<Side>(emptySide);
@@ -38,10 +43,34 @@ function Postprediction() {
   const [probs, setProbs] = useState<Record<Outcome, string>>({ home: "", draw: "", away: "" });
   const [modelVersion, setModelVersion] = useState("");
   const [isPublished, setIsPublished] = useState(true);
-
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const [saving, setSaving] = useState(false);
+
+  const league = leagueChoice === OTHER_LEAGUE ? customLeague.trim() : leagueChoice;
+
+  // ---------- Leagues ----------
+  useEffect(() => {
+    const controller = new AbortController();
+
+    (async () => {
+      try {
+        const res = await fetch(`${API_URL}/api/leagues`, { signal: controller.signal });
+        if (!res.ok) throw new Error("Request failed");
+        const data = await res.json();
+        setLeagues(data.leagues);
+      } catch {
+        if (!controller.signal.aborted) {
+          toast.error("Could not load leagues. You can still type one manually.", { id: "leagues" });
+        }
+      }
+    })();
+
+    return () => controller.abort();
+  }, []);
+
+  // Keep the selected league visible even when the search hides others
+  const visibleLeagues = leagues.filter(
+    (l) => l === leagueChoice || l.toLowerCase().includes(leagueSearch.trim().toLowerCase())
+  );
 
   // ---------- Live prediction summary ----------
   const summary = useMemo(() => {
@@ -78,8 +107,9 @@ function Postprediction() {
 
   // ---------- Validation + submit ----------
   const validate = (): string | null => {
-    if (!league.trim()) return "Enter the league.";
-    if (!kickoff) return "Choose the kick-off date and time.";
+    if (!league) return "Choose a league or type its name.";
+    if (!matchDate) return "Choose the match date.";
+    if (!startTime) return "Choose the game starting time.";
     if (!home.name.trim() || !away.name.trim()) return "Enter both team names.";
     if (home.name.trim().toLowerCase() === away.name.trim().toLowerCase())
       return "Home and away teams must be different.";
@@ -102,7 +132,8 @@ function Postprediction() {
     setAway(emptySide);
     setOdds({ home: "", draw: "", away: "" });
     setProbs({ home: "", draw: "", away: "" });
-    setKickoff("");
+    setMatchDate("");
+    setStartTime("");
     setVenue("");
   };
 
@@ -115,21 +146,19 @@ function Postprediction() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setError("");
-    setSuccess("");
 
     const problem = validate();
     if (problem) {
-      setError(problem);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      toast.error(problem, { id: "prediction" });
       return;
     }
 
     const hasOdds = odds.home !== "" && odds.draw !== "" && odds.away !== "";
     const payload = {
-      league: league.trim(),
+      league,
       season: season.trim() || undefined,
-      kickoff: new Date(kickoff).toISOString(),
+      // Date and time are read in the admin's local time zone
+      kickoff: new Date(`${matchDate}T${startTime}`).toISOString(),
       venue: venue.trim() || undefined,
       home: buildSide(home),
       away: buildSide(away),
@@ -148,6 +177,7 @@ function Postprediction() {
     };
 
     setSaving(true);
+    toast.loading("Saving prediction…", { id: "prediction" });
     try {
       const res = await fetch(`${API_URL}/api/matches`, {
         method: "POST",
@@ -161,21 +191,24 @@ function Postprediction() {
       const data = await res.json().catch(() => ({}));
 
       if (res.status === 401 || res.status === 403) {
-        setError("Your session has expired or you are not an admin. Log in again.");
+        toast.error("Your session has expired or you are not an admin. Log in again.", { id: "prediction" });
         return;
       }
       if (!res.ok) {
-        setError(data.message ?? "The prediction could not be saved. Try again.");
+        toast.error(data.message ?? "The prediction could not be saved. Try again.", { id: "prediction" });
         return;
       }
 
-      setSuccess(
-        `${home.name.trim()} vs ${away.name.trim()} saved${isPublished ? " and published" : " as a draft"}.`
+      toast.success(
+        `${home.name.trim()} vs ${away.name.trim()} saved${isPublished ? " and published" : " as a draft"}.`,
+        { id: "prediction" }
       );
+      // Add a newly typed league to the list straight away
+      setLeagues((list) => (list.includes(league) ? list : [...list, league]));
       resetForm();
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch {
-      setError("Could not reach the server. Check your connection and try again.");
+      toast.error("Could not reach the server. Check your connection and try again.", { id: "prediction" });
     } finally {
       setSaving(false);
     }
@@ -293,8 +326,6 @@ function Postprediction() {
   };
 
   return (
-    <>
-   
     <main className="pp-page">
       <div className="pp-header">
         <div>
@@ -306,33 +337,57 @@ function Postprediction() {
         </button>
       </div>
 
-      {error && (
-        <p className="auth-alert auth-alert-error" role="alert">
-          {error}
-        </p>
-      )}
-      {success && (
-        <p className="auth-alert auth-alert-success" role="status">
-          {success}
-        </p>
-      )}
-
       <form className="pp-form" onSubmit={handleSubmit} noValidate>
         {/* Match details */}
         <fieldset className="pp-card">
           <legend className="pp-card-title">Match details</legend>
           <div className="pp-grid-2">
             <div className="auth-field">
-              <label htmlFor="league">League</label>
-              <input id="league" value={league} onChange={(e) => setLeague(e.target.value)} placeholder="e.g. Kenyan Premier League" />
+              <label htmlFor="league-search">Filter leagues</label>
+              <input
+                id="league-search"
+                type="search"
+                value={leagueSearch}
+                onChange={(e) => setLeagueSearch(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+                placeholder="Type to filter, e.g. liga"
+              />
             </div>
+            <div className="auth-field">
+              <label htmlFor="league">League</label>
+              <select id="league" value={leagueChoice} onChange={(e) => setLeagueChoice(e.target.value)}>
+                <option value="">Select a league</option>
+                {visibleLeagues.map((l) => (
+                  <option key={l} value={l}>
+                    {l}
+                  </option>
+                ))}
+                <option value={OTHER_LEAGUE}>Other (type manually)</option>
+              </select>
+            </div>
+            {leagueChoice === OTHER_LEAGUE && (
+              <div className="auth-field">
+                <label htmlFor="custom-league">League name</label>
+                <input
+                  id="custom-league"
+                  value={customLeague}
+                  maxLength={80}
+                  onChange={(e) => setCustomLeague(e.target.value)}
+                  placeholder="e.g. National Super League"
+                />
+              </div>
+            )}
             <div className="auth-field">
               <label htmlFor="season">Season</label>
               <input id="season" value={season} onChange={(e) => setSeason(e.target.value)} placeholder="2026/27" />
             </div>
             <div className="auth-field">
-              <label htmlFor="kickoff">Kick-off</label>
-              <input id="kickoff" type="datetime-local" value={kickoff} onChange={(e) => setKickoff(e.target.value)} />
+              <label htmlFor="match-date">Match date</label>
+              <input id="match-date" type="date" value={matchDate} onChange={(e) => setMatchDate(e.target.value)} />
+            </div>
+            <div className="auth-field">
+              <label htmlFor="start-time">Starting time</label>
+              <input id="start-time" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
             </div>
             <div className="auth-field">
               <label htmlFor="venue">Venue</label>
@@ -434,7 +489,6 @@ function Postprediction() {
         </div>
       </form>
     </main>
-    </>
   );
 }
 

@@ -1,5 +1,29 @@
 const mongoose = require("mongoose");
 
+// Suggested leagues for the admin form. Other names can still be typed manually.
+const TOP_LEAGUES = [
+  "Premier League",
+  "Champions League",
+  "La Liga",
+  "Serie A",
+  "Bundesliga",
+  "Ligue 1",
+  "Championship",
+  "Scottish Premiership",
+  "Europa League",
+  "Eredivisie",
+  "Primeira Liga",
+  "Belgian Pro League",
+  "Süper Lig",
+  "2. Bundesliga",
+  "Brasileirão Série A",
+  "Argentine Primera División",
+  "Major League Soccer",
+  "Liga MX",
+  "Saudi Pro League",
+  "Kenyan Premier League",
+];
+
 // One missing / doubtful player
 const absenceSchema = new mongoose.Schema(
   {
@@ -28,10 +52,15 @@ const probability = { type: Number, min: 0, max: 1 };
 
 const matchSchema = new mongoose.Schema(
   {
-    league: { type: String, required: true, trim: true },
+    league: {
+      type: String,
+      required: [true, "League is required"],
+      trim: true,
+      maxlength: [80, "League name is too long"],
+    },
     season: { type: String, trim: true }, // e.g. "2026/27"
-    kickoff: { type: Date, required: true },
-    venue: String,
+    kickoff: { type: Date, required: [true, "Kick-off date and time are required"] }, // date + start time
+    venue: { type: String, trim: true },
 
     home: { type: teamSideSchema, required: true },
     away: { type: teamSideSchema, required: true },
@@ -87,16 +116,21 @@ matchSchema.virtual("impliedProbabilities").get(function () {
   return { home: 1 / o.home, draw: 1 / o.draw, away: 1 / o.away };
 });
 
-matchSchema.pre("validate", function (next) {
-  if (this.home?.name && this.away?.name && this.home.name === this.away.name) {
-    return next(new Error("Home and away teams must be different"));
+// An error your server's error handler returns as a 400 with this message
+const badRequest = (message) => Object.assign(new Error(message), { status: 400 });
+
+matchSchema.pre("validate", function () {
+  const homeName = this.home?.name?.toLowerCase();
+  const awayName = this.away?.name?.toLowerCase();
+  if (homeName && homeName === awayName) {
+    throw badRequest("Home and away teams must be different");
   }
 
   const p = this.prediction || {};
   if (p.homeWin != null && p.draw != null && p.awayWin != null) {
     const sum = p.homeWin + p.draw + p.awayWin;
     if (Math.abs(sum - 1) > 0.02) {
-      return next(new Error("Prediction probabilities must add up to 1"));
+      throw badRequest("Prediction probabilities must add up to 1");
     }
     // Derive the predicted outcome and confidence from the probabilities
     const options = { home: p.homeWin, draw: p.draw, away: p.awayWin };
@@ -104,11 +138,32 @@ matchSchema.pre("validate", function (next) {
     this.prediction.predictedOutcome = best;
     this.prediction.confidence = options[best];
   }
-  next();
+});
+
+// An error your server's error handler returns as a 400 with this message
+
+matchSchema.pre("validate", function () {
+  const homeName = this.home?.name?.toLowerCase();
+  const awayName = this.away?.name?.toLowerCase();
+  if (homeName && homeName === awayName) {
+    throw badRequest("Home and away teams must be different");
+  }
+
+  const p = this.prediction || {};
+  if (p.homeWin != null && p.draw != null && p.awayWin != null) {
+    const sum = p.homeWin + p.draw + p.awayWin;
+    if (Math.abs(sum - 1) > 0.02) {
+      throw badRequest("Prediction probabilities must add up to 1");
+    }
+    const options = { home: p.homeWin, draw: p.draw, away: p.awayWin };
+    const best = Object.keys(options).reduce((a, b) => (options[a] >= options[b] ? a : b));
+    this.prediction.predictedOutcome = best;
+    this.prediction.confidence = options[best];
+  }
 });
 
 // Settle the match automatically when the admin enters the final score
-matchSchema.pre("save", function (next) {
+matchSchema.pre("save", function () {
   const r = this.result || {};
   if (r.homeGoals != null && r.awayGoals != null) {
     r.outcome = r.homeGoals > r.awayGoals ? "home" : r.homeGoals < r.awayGoals ? "away" : "draw";
@@ -117,7 +172,16 @@ matchSchema.pre("save", function (next) {
       this.predictionCorrect = this.prediction.predictedOutcome === r.outcome;
     }
   }
-  next();
 });
 
-module.exports = mongoose.model("Match", matchSchema);
+const Match = mongoose.model("Match", matchSchema);
+
+Match.TOP_LEAGUES = [
+  "Premier League", "Champions League", "La Liga", "Serie A", "Bundesliga",
+  "Ligue 1", "Championship", "Scottish Premiership", "Europa League", "Eredivisie",
+  "Primeira Liga", "Belgian Pro League", "Süper Lig", "2. Bundesliga",
+  "Brasileirão Série A", "Argentine Primera División", "Major League Soccer",
+  "Liga MX", "Saudi Pro League", "Kenyan Premier League",
+];
+
+module.exports = Match;

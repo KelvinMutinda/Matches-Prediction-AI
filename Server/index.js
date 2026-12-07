@@ -5,6 +5,7 @@ const cors = require("cors");
 
 const authRoutes = require("./routes/auth");
 const matchRoutes = require("./routes/matches");
+const Match = require("./models/match");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -22,6 +23,15 @@ app.use(express.json({ limit: "1mb" }));
 app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
 app.use("/api/auth", authRoutes);
 app.use("/api/matches", matchRoutes);
+
+app.get("/api/leagues", async (_req, res, next) => {
+  try {
+    const used = await Match.distinct("league");
+    res.json({ leagues: [...new Set([...Match.TOP_LEAGUES, ...used])] });
+  } catch (err) {
+    next(err);
+  }
+});
 
 // Unknown route
 app.use((req, res) => {
