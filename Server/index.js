@@ -11,12 +11,25 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 // ---------- Middleware ----------
+const cors = require('cors')
+
+const allowedOrigins = [
+  'http://localhost:5173', 
+  'https://pitch-oracle-ai-seven.vercel.app',     // Vite web app (adjust to your port)
+  'http://localhost:8081',      // Expo web
+  process.env.FRONTEND_URL,     // your deployed web frontend, set in Render env
+].filter(Boolean)
+
 app.use(
   cors({
-    // Comma-separated list, e.g. "http://localhost:5173,https://your-site.vercel.app"
-    origin: (process.env.CLIENT_URL || "http://localhost:5173").split(",").map((s) => s.trim()),
+    origin: (origin, cb) => {
+      // No origin means a native app, curl, or a server-to-server call: allow it
+      if (!origin || allowedOrigins.includes(origin)) return cb(null, true)
+      cb(new Error('Not allowed by CORS'))
+    },
+    credentials: true,
   })
-);
+)
 app.use(express.json({ limit: "1mb" }));
 
 // ---------- Routes ----------
