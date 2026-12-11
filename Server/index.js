@@ -11,13 +11,11 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 // ---------- Middleware ----------
-const cors = require('cors')
-
 const allowedOrigins = [
-  'http://localhost:5173', 
-  'https://pitch-oracle-ai-seven.vercel.app',     // Vite web app (adjust to your port)
-  'http://localhost:8081',      // Expo web
-  process.env.FRONTEND_URL,     // your deployed web frontend, set in Render env
+  'http://localhost:5173',                    // Vite web app
+  'https://pitch-oracle-ai-seven.vercel.app', // deployed web app
+  'http://localhost:8081',                    // Expo web
+  process.env.FRONTEND_URL,                   // optional extra origin from Render env
 ].filter(Boolean)
 
 app.use(
