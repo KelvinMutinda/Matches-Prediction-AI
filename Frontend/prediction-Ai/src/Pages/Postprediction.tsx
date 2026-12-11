@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
+import BulkUpload from "./BulkUpload";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5050";
 const OTHER_LEAGUE = "__other__";
@@ -336,6 +337,11 @@ function Postprediction() {
           Back to dashboard
         </button>
       </div>
+
+      <BulkUpload
+        apiUrl={API_URL}
+        onUploaded={(names) => setLeagues((list) => [...new Set([...list, ...names])])}
+      />
 
       <form className="pp-form" onSubmit={handleSubmit} noValidate>
         {/* Match details */}

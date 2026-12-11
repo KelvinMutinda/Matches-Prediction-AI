@@ -14,7 +14,7 @@ const PORT = process.env.PORT || 5000;
 app.use(
   cors({
     // Comma-separated list, e.g. "http://localhost:5173,https://your-site.vercel.app"
-    origin: (process.env.CLIENT_URL || "http://localhost:5174").split(",").map((s) => s.trim()),
+    origin: (process.env.CLIENT_URL || "http://localhost:5173").split(",").map((s) => s.trim()),
   })
 );
 app.use(express.json({ limit: "1mb" }));
