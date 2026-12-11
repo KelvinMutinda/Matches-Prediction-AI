@@ -45,9 +45,14 @@ export default function Header() {
                   Results
                 </NavLink>
                 {isAdmin && (
-                  <NavLink to="/admin" className="nav-link" onClick={closeMenu}>
-                    Admin dashboard
-                  </NavLink>
+                  <>
+                    <NavLink to="/admin" className="nav-link" onClick={closeMenu}>
+                      Admin dashboard
+                    </NavLink>
+                    <NavLink to="/oracle" className="nav-link" onClick={closeMenu}>
+                      Oracle
+                    </NavLink>
+                  </>
                 )}
               </>
             )}

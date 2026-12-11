@@ -12,6 +12,9 @@ import AdminDashboard from './Admin/AdminDashboard'
 import Login from './auth/Login'
 import Register from './auth/Register'
 import ForgotPassword from './auth/ForgotPassword'
+import PitchOracle from "./Pages/PitchOracle";
+// ...
+
 
 function App() {
   return (
@@ -25,6 +28,7 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
+          
         </Route>
 
         {/* Any logged-in user */}
@@ -36,6 +40,7 @@ function App() {
         {/* Admins only */}
         <Route element={<ProtectedRoute adminOnly />}>
           <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/oracle" element={<PitchOracle />} />
           <Route path="/admin/post-prediction" element={<Postprediction />} />
         </Route>
 
