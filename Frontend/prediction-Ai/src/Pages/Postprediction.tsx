@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import BulkUpload from "./BulkUpload";
 
-const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5050";
+const API_URL = import.meta.env.VITE_API_URL ?? "https://pitchoracle-ai.onrender.com";
 const OTHER_LEAGUE = "__other__";
 
 type Absence = {

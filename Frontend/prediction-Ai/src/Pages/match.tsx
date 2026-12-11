@@ -41,7 +41,7 @@ export interface Match {
   isPublished: boolean;
 }
 
-export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5050";
+export const API_URL = import.meta.env.VITE_API_URL ?? "https://pitchoracle-ai.onrender.com";
 
 export const authHeaders = (): HeadersInit => ({
   "Content-Type": "application/json",
